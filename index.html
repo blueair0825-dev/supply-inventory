@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>衛材出入庫管理</title>
+<style>
+:root{--blue:#1F4E78;--blue2:#2E75B6;--bg:#F4F6F9;--line:#DDE2E8;--red:#C0392B;--green:#2E7D32;--amber:#B7791F;--muted:#6B7280}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:#1F2933;font-size:15px}
+header{background:var(--blue);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;white-space:nowrap}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:0;color:#cfe0f1;padding:8px 12px;border-radius:6px;font:inherit;cursor:pointer}
+nav button.on{background:#fff;color:var(--blue);font-weight:bold}
+#backupHint{margin-left:auto;font-size:13px;color:#ffe08a;cursor:pointer}
+main{padding:16px;max-width:1280px;margin:0 auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid #c5ccd6;border-radius:6px;background:#fff}
+input[type=search]{flex:1;min-width:220px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:1px solid #c5ccd6;background:#fff;border-radius:16px;padding:5px 12px;cursor:pointer;font:inherit;font-size:14px}
+.chip.on{background:var(--blue2);border-color:var(--blue2);color:#fff}
+.btn{border:0;border-radius:6px;padding:7px 14px;font:inherit;cursor:pointer;background:#E5E9EF;color:#1F2933}
+.btn.p{background:var(--blue2);color:#fff}.btn.in{background:#E3F2E5;color:var(--green);font-weight:bold}
+.btn.out{background:#FDECEA;color:var(--red);font-weight:bold}.btn.sm{padding:4px 10px;font-size:13px}
+.btn.danger{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#EEF2F7;font-size:13px;color:#374151;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+.loc{font-weight:bold;color:var(--blue);white-space:nowrap}
+.name{font-weight:bold}.spec{color:var(--muted);font-size:13px;margin-top:2px}
+.ref{font-family:Consolas,monospace;font-size:13px}
+.stock{font-size:18px;font-weight:bold}
+.low{color:var(--red)}.zero{color:#999}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;margin:2px 2px 0 0;white-space:nowrap}
+.tag.warn{background:#FFF4D6;color:var(--amber)}.tag.bad{background:#FDECEA;color:var(--red)}.tag.ok{background:#E3F2E5;color:var(--green)}.tag.grey{background:#EEF0F3;color:#555}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.card{background:#fff;border-radius:8px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card .k{font-size:13px;color:var(--muted)}.card .v{font-size:24px;font-weight:bold;margin-top:2px}
+.card.click{cursor:pointer}.card.click:hover{outline:2px solid var(--blue2)}
+h2{font-size:16px;margin:18px 0 8px;color:var(--blue)}
+.muted{color:var(--muted);font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--muted);background:#fff;border-radius:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-start;justify-content:center;z-index:20;padding:40px 12px;overflow:auto}
+.modal.show{display:flex}
+.box{background:#fff;border-radius:10px;width:100%;max-width:520px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.box h3{margin:0 0 4px;font-size:18px}
+.form{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin-top:14px}
+.form label{color:#374151;font-size:14px}
+.qty{display:flex;gap:6px;align-items:center}.qty input{width:90px;font-size:20px;text-align:center}
+.qty button{width:40px;height:40px;font-size:20px}
+.seg{display:flex;border:1px solid #c5ccd6;border-radius:6px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:8px;font:inherit;cursor:pointer}
+.seg button.on.in{background:var(--green);color:#fff}.seg button.on.out{background:var(--red);color:#fff}.seg button.on.adjust{background:var(--amber);color:#fff}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:8px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1F2933;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:30}
+.t-in{color:var(--green);font-weight:bold}.t-out{color:var(--red);font-weight:bold}.t-adjust{color:var(--amber);font-weight:bold}
+.panel{background:#fff;border-radius:8px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.panel p{margin:6px 0}
+td input.safety{width:70px;text-align:right}
+.more{text-align:center;margin:10px}
+@media (max-width:760px){
+  main{padding:10px}
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border-bottom:1px solid var(--line);padding:8px 4px}
+  td{border:0;padding:3px 8px}
+  td.n{text-align:left}
+  td[data-l]::before{content:attr(data-l)"：";color:var(--muted);font-size:13px}
+  .form{grid-template-columns:1fr}
+}
+@media print{header,.bar,.btn,nav{display:none!important}th{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1>衛材出入庫管理</h1>
+  <nav id="nav">
+    <button data-v="stock" class="on">庫存</button>
+    <button data-v="log">異動紀錄</button>
+    <button data-v="stats">統計</button>
+    <button data-v="items">品項設定</button>
+    <button data-v="backup">備份</button>
+  </nav>
+  <span id="backupHint" title="點這裡去備份"></span>
+</header>
+<main id="main"></main>
+
+<div class="modal" id="txModal"><div class="box">
+  <h3 id="txTitle"></h3>
+  <div class="spec" id="txSub"></div>
+  <div class="form">
+    <label>動作</label>
+    <div class="seg" id="txType">
+      <button data-t="in" class="in">入庫</button><button data-t="out" class="out">出庫</button><button data-t="adjust" class="adjust">盤點</button>
+    </div>
+    <label id="qtyLabel">數量</label>
+    <div class="qty"><button class="btn" data-d="-1">−</button><input id="txQty" type="number" min="0" inputmode="numeric"><button class="btn" data-d="1">＋</button><span id="txUnit" class="muted"></span></div>
+    <label>日期</label><input id="txDate" type="date">
+    <label>經手人</label><input id="txPerson" placeholder="例如：小明（會記住）">
+    <label>備註</label><input id="txNote" placeholder="例如：廠商送貨、過期報廢、借出">
+  </div>
+  <div class="muted" id="txPreview" style="margin-top:12px"></div>
+  <div class="err" id="txErr"></div>
+  <div class="actions"><button class="btn" data-close>取消</button><button class="btn p" id="txSave">確定</button></div>
+</div></div>
+
+<div class="modal" id="itemModal"><div class="box">
+  <h3 id="itemTitle">新增品項</h3>
+  <div class="form" id="itemForm"></div>
+  <div class="err" id="itemErr"></div>
+  <div class="actions"><button class="btn" data-close>取消</button><button class="btn p" id="itemSave">儲存</button></div>
+</div></div>
+
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<input type="file" id="xlsxIn" accept=".xlsx" style="display:none">
+
+<script>
+"use strict";
+const KEY = 'inventory-app-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const TYPE = {in:'入庫', out:'出庫', adjust:'盤點'};
+
+let S, view = 'stock', ui = {q:'', cab:'全部', st:'all', limit:80, logQ:'', logType:'all', logFrom:'', logTo:'', logLimit:100, month: today().slice(0,7), itemQ:''};
+
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){ S = null; }
+  if (!S || !Array.isArray(S.items) || !Array.isArray(S.tx)) S = null;
+}
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ alert('存檔失敗：'+e.message+'\n請先到「備份」頁下載備份檔。'); }
+  hint();
+}
+let stockCache = null;
+function stocks(){
+  if (stockCache) return stockCache;
+  const m = {};
+  for (const it of S.items) m[it.id] = it.init;
+  for (const t of S.tx) if (t.itemId in m) m[t.itemId] += t.delta;
+  return stockCache = m;
+}
+function dirty(){ stockCache = null; }
+function counted(it){ return it.counted || S.tx.some(t => t.itemId===it.id && t.type==='adjust'); }
+const item = id => S.items.find(x => x.id===id);
+const cabs = () => [...new Set(S.items.map(x => x.cab))].sort();
+const loc = it => it.cab+'-'+it.seq;
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2200); }
+function hint(){
+  const h = $('#backupHint'); if (!h) return;
+  if (!S || !S.tx.length) { h.textContent=''; return; }
+  const days = S.lastBackup ? Math.floor((Date.now()-new Date(S.lastBackup))/864e5) : null;
+  h.textContent = days===null ? '⚠ 還沒備份過' : days>=7 ? `⚠ 已 ${days} 天沒備份` : '';
+}
+
+/* ---------- 庫存 ---------- */
+function statusTags(it, q){
+  const tags = [];
+  if (!it.active) tags.push('<span class="tag grey">已停用</span>');
+  if (!counted(it)) tags.push('<span class="tag warn">未盤點</span>');
+  if (q<=0) tags.push('<span class="tag bad">無庫存</span>');
+  else if (it.safety>0 && q<it.safety) tags.push('<span class="tag bad">低於安全量</span>');
+  return tags.join('');
+}
+function match(it, q){
+  if (!q) return true;
+  const hay = (loc(it)+' '+it.brand+' '+it.name+' '+it.spec+' '+it.ref+' '+it.code+' '+it.note).toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+function stockList(){
+  const st = stocks();
+  return S.items.filter(it => {
+    if (ui.cab!=='全部' && it.cab!==ui.cab) return false;
+    const q = st[it.id];
+    if (ui.st==='low' && !(it.active && (q<=0 || (it.safety>0 && q<it.safety)))) return false;
+    if (ui.st==='uncounted' && counted(it)) return false;
+    if (ui.st==='active' && !it.active) return false;
+    if (ui.st==='all' && !it.active) return false;
+    if (ui.st==='inactive' && it.active) return false;
+    return match(it, ui.q);
+  });
+}
+function vStock(){
+  const st = stocks(), act = S.items.filter(x=>x.active);
+  const low = act.filter(x => st[x.id]<=0 || (x.safety>0 && st[x.id]<x.safety)).length;
+  const unc = S.items.filter(x => !counted(x)).length;
+  const m = today().slice(0,7);
+  const outM = S.tx.filter(t=>t.type==='out' && t.date.startsWith(m)).reduce((a,t)=>a+t.qty,0);
+  const list = stockList();
+  return `
+  <div class="cards">
+    <div class="card click" data-st="all"><div class="k">使用中品項</div><div class="v">${act.length}</div></div>
+    <div class="card click" data-st="low"><div class="k">無庫存或低於安全量</div><div class="v ${low?'low':''}">${low}</div></div>
+    <div class="card click" data-st="uncounted"><div class="k">還沒盤點過</div><div class="v" style="color:var(--amber)">${unc}</div></div>
+    <div class="card"><div class="k">本月出庫數量</div><div class="v">${outM}</div></div>
+  </div>
+  <div class="bar">
+    <input type="search" id="q" placeholder="搜尋：品名、規格、型號、院內碼、櫃位… 可用空白分開多個字，例如「0.014 300」" value="${esc(ui.q)}">
+    <select id="st">
+      <option value="all">使用中</option><option value="low">無庫存／低於安全量</option><option value="uncounted">未盤點</option><option value="inactive">已停用</option>
+    </select>
+  </div>
+  <div class="bar chips">${['全部',...cabs()].map(c=>`<button class="chip ${ui.cab===c?'on':''}" data-cab="${esc(c)}">${c==='全部'?'全部櫃位':esc(c)+' 櫃'}</button>`).join('')}
+    <span class="muted" style="margin-left:8px">共 ${list.length} 項</span></div>
+  ${list.length ? `<table><thead><tr><th>櫃位</th><th>品項</th><th>型號 / 院內碼</th><th class="n">庫存</th><th class="n">安全量</th><th></th></tr></thead><tbody>
+  ${list.slice(0,ui.limit).map(it => { const q = st[it.id]; return `<tr>
+    <td class="loc" data-l="櫃位">${esc(loc(it))}${it.oseq && String(it.oseq)!==String(it.seq)?`<div class="muted">原 ${esc(it.oseq)}</div>`:''}</td>
+    <td><div class="name">${esc(it.name)}</div><div class="spec">${esc(it.spec)}</div><div class="spec">${esc(it.brand)}</div>${statusTags(it,q)}</td>
+    <td data-l="型號"><div class="ref">${esc(it.ref)||'<span class="muted">—</span>'}</div><div class="ref muted">${esc(it.code)}</div></td>
+    <td class="n" data-l="庫存"><span class="stock ${q<=0?'zero':(it.safety>0&&q<it.safety?'low':'')}">${q}</span> <span class="muted">${esc(it.unit)}</span></td>
+    <td class="n" data-l="安全量">${it.safety||'<span class="muted">未設</span>'}</td>
+    <td style="white-space:nowrap"><button class="btn in sm" data-tx="in" data-id="${it.id}">入庫</button> <button class="btn out sm" data-tx="out" data-id="${it.id}">出庫</button> <button class="btn sm" data-tx="adjust" data-id="${it.id}">盤點</button></td>
+  </tr>`}).join('')}</tbody></table>
+  ${list.length>ui.limit?`<div class="more"><button class="btn" id="moreStock">再顯示 ${Math.min(80,list.length-ui.limit)} 項（還有 ${list.length-ui.limit} 項）</button></div>`:''}`
+  : '<div class="empty">找不到符合的品項</div>'}`;
+}
+
+/* ---------- 出入庫視窗 ---------- */
+let txState = null;
+function openTx(id, type){
+  const it = item(id); txState = {id, type};
+  $('#txTitle').textContent = loc(it)+'　'+it.name;
+  $('#txSub').textContent = [it.spec, it.ref].filter(Boolean).join('　｜　');
+  $('#txUnit').textContent = it.unit;
+  $('#txDate').value = today(); $('#txPerson').value = S.person || ''; $('#txNote').value = '';
+  setType(type);
+  $('#txModal').classList.add('show');
+  setTimeout(()=>{ $('#txQty').focus(); $('#txQty').select(); }, 50);
+}
+function setType(type){
+  txState.type = type;
+  document.querySelectorAll('#txType button').forEach(b => b.classList.toggle('on', b.dataset.t===type));
+  $('#qtyLabel').textContent = type==='adjust' ? '實際數量' : '數量';
+  $('#txQty').value = type==='adjust' ? stocks()[txState.id] : 1;
+  $('#txSave').textContent = '確定'+TYPE[type];
+  preview();
+}
+function preview(){
+  const cur = stocks()[txState.id], n = parseInt($('#txQty').value,10), it = item(txState.id);
+  $('#txErr').textContent = '';
+  if (isNaN(n)) { $('#txPreview').textContent=''; return; }
+  const after = txState.type==='in' ? cur+n : txState.type==='out' ? cur-n : n;
+  $('#txPreview').innerHTML = `目前 <b>${cur}</b> ${esc(it.unit)} → 之後 <b class="${after<0?'low':''}">${after}</b> ${esc(it.unit)}`;
+}
+function saveTx(){
+  const n = parseInt($('#txQty').value,10), cur = stocks()[txState.id];
+  const err = m => { $('#txErr').textContent = m; };
+  if (!/^\d+$/.test($('#txQty').value.trim())) return err('請輸入 0 以上的整數');
+  if (txState.type!=='adjust' && n===0) return err('數量不能是 0');
+  if (txState.type==='out' && n>cur) return err(`庫存只有 ${cur}，不能出庫 ${n}。如果實際數量不對，請先用「盤點」改成正確數量。`);
+  if (!$('#txDate').value) return err('請選日期');
+  if (txState.type==='adjust' && n===cur && counted(item(txState.id))) return err('數量沒有變');
+  const delta = txState.type==='in' ? n : txState.type==='out' ? -n : n-cur;
+  const person = $('#txPerson').value.trim();
+  S.person = person;
+  S.tx.push({id: 'T'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts: new Date().toISOString(),
+    date: $('#txDate').value, itemId: txState.id, type: txState.type, qty: n, delta, before: cur, person, note: $('#txNote').value.trim()});
+  dirty(); save(); closeModals();
+  toast(`已${TYPE[txState.type]}：${item(txState.id).name}　${cur} → ${cur+delta}`);
+  render();
+}
+
+/* ---------- 異動紀錄 ---------- */
+function logList(){
+  return S.tx.filter(t => {
+    if (ui.logType!=='all' && t.type!==ui.logType) return false;
+    if (ui.logFrom && t.date<ui.logFrom) return false;
+    if (ui.logTo && t.date>ui.logTo) return false;
+    if (ui.logQ){ const it=item(t.itemId); if (!(it && match(it, ui.logQ)) && !(t.person+' '+t.note).includes(ui.logQ)) return false; }
+    return true;
+  }).sort((a,b) => b.date.localeCompare(a.date) || b.ts.localeCompare(a.ts));
+}
+function vLog(){
+  const list = logList();
+  return `<div class="bar">
+    <input type="search" id="logQ" placeholder="搜尋品項、經手人、備註" value="${esc(ui.logQ)}">
+    <select id="logType"><option value="all">全部動作</option><option value="in">入庫</option><option value="out">出庫</option><option value="adjust">盤點</option></select>
+    <label class="muted">從 <input type="date" id="logFrom" value="${ui.logFrom}"></label>
+    <label class="muted">到 <input type="date" id="logTo" value="${ui.logTo}"></label>
+    <button class="btn" id="logCsv">匯出這些紀錄 (Excel)</button>
+  </div>
+  <div class="muted" style="margin-bottom:8px">共 ${list.length} 筆。按錯了可以按「撤銷」，庫存會自動改回來。</div>
+  ${list.length ? `<table><thead><tr><th>日期</th><th>動作</th><th>櫃位</th><th>品項</th><th class="n">數量</th><th class="n">異動後</th><th>經手人</th><th>備註</th><th></th></tr></thead><tbody>
+  ${list.slice(0,ui.logLimit).map(t => { const it = item(t.itemId) || {name:'(已刪除品項)',cab:'?',seq:'?',spec:'',unit:''}; return `<tr>
+    <td data-l="日期" style="white-space:nowrap">${esc(t.date)}</td>
+    <td data-l="動作"><span class="t-${t.type}">${TYPE[t.type]}</span></td>
+    <td class="loc" data-l="櫃位">${esc(loc(it))}</td>
+    <td><div class="name">${esc(it.name)}</div><div class="spec">${esc(it.spec).slice(0,80)}</div></td>
+    <td class="n" data-l="數量">${t.type==='adjust' ? `改成 ${t.qty}<div class="muted">(${t.delta>=0?'+':''}${t.delta})</div>` : (t.type==='in'?'+':'−')+t.qty}</td>
+    <td class="n" data-l="異動後">${t.before+t.delta}</td>
+    <td data-l="經手人">${esc(t.person)}</td><td data-l="備註">${esc(t.note)}</td>
+    <td><button class="btn sm" data-undo="${t.id}">撤銷</button></td></tr>`}).join('')}</tbody></table>
+  ${list.length>ui.logLimit?`<div class="more"><button class="btn" id="moreLog">再顯示 100 筆</button></div>`:''}`
+  : '<div class="empty">還沒有任何出入庫紀錄。到「庫存」頁按品項旁的「入庫」或「出庫」開始記錄。</div>'}`;
+}
+
+/* ---------- 統計 ---------- */
+function vStats(){
+  const m = ui.month, st = stocks();
+  const tx = S.tx.filter(t => t.date.startsWith(m));
+  const sum = (arr, f) => arr.reduce((a,t)=>a+f(t),0);
+  const inQ = sum(tx.filter(t=>t.type==='in'), t=>t.qty), outQ = sum(tx.filter(t=>t.type==='out'), t=>t.qty);
+  const adj = tx.filter(t=>t.type==='adjust');
+  const by = {};
+  for (const t of tx){ const o = by[t.itemId] ||= {in:0,out:0,adj:0,n:0}; if (t.type==='in') o.in+=t.qty; else if (t.type==='out') o.out+=t.qty; else o.adj+=t.delta; o.n++; }
+  const rows = Object.entries(by).map(([id,o]) => ({it:item(id),...o})).filter(r=>r.it).sort((a,b)=>b.out-a.out || b.in-a.in);
+  const cabRows = cabs().map(c => { const r = rows.filter(x=>x.it.cab===c); return {c, in:sum(r,x=>x.in), out:sum(r,x=>x.out), n:r.length}; });
+  const months = [...new Set([today().slice(0,7), ...S.tx.map(t=>t.date.slice(0,7))])].sort().reverse();
+  // 近 3 個月平均出庫 → 建議安全量參考
+  const lowList = S.items.filter(it => it.active && (st[it.id]<=0 || (it.safety>0 && st[it.id]<it.safety)));
+  return `<div class="bar">
+    <label>月份 <select id="month">${months.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select></label>
+    <button class="btn" id="statCsv">匯出本月統計 (Excel)</button>
+    <button class="btn" id="stockCsv">匯出目前庫存 (Excel)</button>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="k">${m} 入庫數量</div><div class="v" style="color:var(--green)">${inQ}</div></div>
+    <div class="card"><div class="k">${m} 出庫數量</div><div class="v" style="color:var(--red)">${outQ}</div></div>
+    <div class="card"><div class="k">${m} 盤點次數</div><div class="v">${adj.length}</div></div>
+    <div class="card"><div class="k">有異動的品項</div><div class="v">${rows.length}</div></div>
+  </div>
+  <h2>各櫃位</h2>
+  <table><thead><tr><th>櫃位</th><th class="n">有異動品項</th><th class="n">入庫</th><th class="n">出庫</th></tr></thead><tbody>
+  ${cabRows.map(r=>`<tr><td class="loc" data-l="櫃位">${esc(r.c)} 櫃</td><td class="n" data-l="有異動品項">${r.n}</td><td class="n" data-l="入庫">${r.in}</td><td class="n" data-l="出庫">${r.out}</td></tr>`).join('')}
+  </tbody></table>
+  <h2>各品項（依出庫量排序）</h2>
+  ${rows.length?`<table><thead><tr><th>櫃位</th><th>品項</th><th class="n">入庫</th><th class="n">出庫</th><th class="n">盤點調整</th><th class="n">目前庫存</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td class="loc" data-l="櫃位">${esc(loc(r.it))}</td><td><div class="name">${esc(r.it.name)}</div><div class="spec">${esc(r.it.spec).slice(0,90)}</div></td>
+    <td class="n" data-l="入庫">${r.in}</td><td class="n" data-l="出庫"><b>${r.out}</b></td><td class="n" data-l="盤點調整">${r.adj? (r.adj>0?'+':'')+r.adj:''}</td><td class="n" data-l="目前庫存">${st[r.it.id]} ${esc(r.it.unit)}</td></tr>`).join('')}
+  </tbody></table>`:'<div class="empty">這個月還沒有出入庫紀錄</div>'}
+  <h2>需要補貨（無庫存或低於安全量）：${lowList.length} 項</h2>
+  ${lowList.length?`<table><thead><tr><th>櫃位</th><th>品項</th><th>型號</th><th class="n">目前</th><th class="n">安全量</th><th class="n">建議補</th></tr></thead><tbody>
+  ${lowList.map(it=>`<tr><td class="loc" data-l="櫃位">${esc(loc(it))}</td><td><div class="name">${esc(it.name)}</div><div class="spec">${esc(it.spec).slice(0,90)}</div></td><td class="ref" data-l="型號">${esc(it.ref)}</td>
+    <td class="n" data-l="目前">${st[it.id]}</td><td class="n" data-l="安全量">${it.safety||'未設'}</td><td class="n" data-l="建議補"><b>${it.safety? Math.max(0,it.safety-st[it.id]) : '—'}</b></td></tr>`).join('')}
+  </tbody></table>`:'<div class="empty">目前沒有需要補貨的品項</div>'}
+  <p class="muted">「建議補」= 安全量 − 目前庫存。安全量在「品項設定」頁設定。</p>`;
+}
+
+/* ---------- 品項設定 ---------- */
+function vItems(){
+  const st = stocks();
+  const list = S.items.filter(it => match(it, ui.itemQ));
+  return `<div class="panel"><p><b>安全量</b>：庫存低於這個數字就會列入「需要補貨」。直接在表格裡改，離開格子就會存。</p>
+  <p><b>停用</b>：決定不再備的品項（刪減）按「停用」，它會從庫存頁隱藏，但紀錄都還在，之後可以再啟用。</p></div>
+  <div class="bar"><input type="search" id="itemQ" placeholder="搜尋品項" value="${esc(ui.itemQ)}"><button class="btn p" id="addItem">＋ 新增品項</button></div>
+  <table><thead><tr><th>櫃位</th><th>品項</th><th class="n">目前</th><th class="n">安全量</th><th>單位</th><th></th></tr></thead><tbody>
+  ${list.map(it=>`<tr style="${it.active?'':'opacity:.55'}"><td class="loc" data-l="櫃位">${esc(loc(it))}</td>
+    <td><div class="name">${esc(it.name)}</div><div class="spec">${esc(it.spec).slice(0,90)}</div>${it.note?`<div class="spec">備註：${esc(it.note)}</div>`:''}</td>
+    <td class="n" data-l="目前">${st[it.id]}</td>
+    <td class="n" data-l="安全量"><input class="safety" type="number" min="0" data-safety="${it.id}" value="${it.safety||''}" placeholder="—"></td>
+    <td data-l="單位">${esc(it.unit)}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-edit="${it.id}">編輯</button> <button class="btn sm" data-toggle="${it.id}">${it.active?'停用':'啟用'}</button></td></tr>`).join('')}
+  </tbody></table>`;
+}
+const FIELDS = [['cab','櫃位','例如 A'],['seq','序號',''],['brand','品牌',''],['name','品名',''],['spec','規格',''],['ref','型號 (REF)',''],['code','院內碼',''],['unit','單位','支／盒'],['note','備註','']];
+let editId = null;
+function openItem(id){
+  editId = id; const it = id ? item(id) : {cab:ui.cab!=='全部'?ui.cab:'', seq:'', unit:'支'};
+  if (!id){ const same = S.items.filter(x=>x.cab===it.cab).map(x=>+x.seq||0); it.seq = it.cab ? Math.max(0,...same)+1 : ''; }
+  $('#itemTitle').textContent = id ? '編輯品項' : '新增品項';
+  $('#itemForm').innerHTML = FIELDS.map(([k,l,p])=>`<label>${l}</label><input data-f="${k}" value="${esc(it[k]??'')}" placeholder="${p}">`).join('')
+    + (id ? '' : `<label>目前數量</label><input data-f="init" type="number" min="0" value="0">`);
+  $('#itemErr').textContent=''; $('#itemModal').classList.add('show');
+}
+function saveItem(){
+  const v = {}; document.querySelectorAll('#itemForm [data-f]').forEach(i => v[i.dataset.f] = i.value.trim());
+  if (!v.cab || !v.name) { $('#itemErr').textContent='櫃位和品名一定要填'; return; }
+  v.cab = v.cab.toUpperCase(); v.seq = /^\d+$/.test(v.seq) ? +v.seq : v.seq;
+  if (S.items.some(x => x.id!==editId && x.cab===v.cab && String(x.seq)===String(v.seq) && v.seq!=='')) { $('#itemErr').textContent=`${v.cab}-${v.seq} 已經有品項了，請換一個序號`; return; }
+  if (editId) Object.assign(item(editId), v);
+  else {
+    const init = Math.max(0, parseInt(v.init,10)||0); delete v.init;
+    S.items.push({id:'N'+Date.now().toString(36), oseq:'', safety:0, active:true, counted:true, init, ...v});
+  }
+  dirty(); save(); closeModals(); toast('已儲存'); render();
+}
+
+/* ---------- 備份 ---------- */
+function vBackup(){
+  const kb = Math.round((localStorage.getItem(KEY)||'').length/1024);
+  return `<div class="panel">
+    <p><b>資料存在哪裡？</b>所有資料只存在<b>這台電腦的這個瀏覽器</b>裡，不會上傳到網路。</p>
+    <p>所以：換電腦、換瀏覽器、或清除瀏覽器資料，<b>資料就看不到了</b>。請養成習慣，<b>每週按一次「下載備份檔」</b>，存到隨身碟或雲端。</p>
+    <p class="muted">上次備份：${S.lastBackup ? new Date(S.lastBackup).toLocaleString('zh-TW') : '還沒備份過'}　｜　目前 ${S.items.length} 個品項、${S.tx.length} 筆紀錄（約 ${kb} KB）</p>
+  </div>
+  <h2>備份與還原</h2>
+  <div class="bar"><button class="btn p" id="doBackup">下載備份檔</button><button class="btn" id="doRestore">從備份檔還原…</button></div>
+  <p class="muted">還原會用備份檔<b>取代</b>目前的全部資料。換到別台電腦時，也是用「還原」把資料帶過去。</p>
+  <h2>匯出成 Excel</h2>
+  <div class="bar"><button class="btn" id="stockCsv2">目前庫存</button><button class="btn" id="allTxCsv">全部出入庫紀錄</button></div>
+  <h2>清除這台電腦的資料</h2>
+  <div class="bar"><button class="btn danger" id="doReset">清除全部資料</button></div>
+  <p class="muted">會刪掉這個瀏覽器裡的所有品項、出入庫紀錄和設定，回到第一次打開的畫面，可以重新匯入 Excel。按之前會先自動下載一份備份。</p>`;
+}
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function backup(){
+  S.lastBackup = new Date().toISOString(); save();
+  download(`出入庫備份_${today()}.json`, JSON.stringify(S), 'application/json');
+  toast('備份檔已下載'); if (view==='backup') render();
+}
+function csv(name, rows){
+  const c = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  download(name, '\ufeff'+rows.map(r=>r.map(c).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+function stockCsv(){
+  const st = stocks();
+  csv(`目前庫存_${today()}.csv`, [['櫃位','序號','原序號','品牌','品名','規格','型號','院內碼','目前庫存','單位','安全量','需補','狀態','備註'],
+    ...S.items.map(it=>[it.cab,it.seq,it.oseq,it.brand,it.name,it.spec,it.ref,it.code,st[it.id],it.unit,it.safety||'',
+      it.safety? Math.max(0,it.safety-st[it.id]) : '', [!it.active&&'停用',!counted(it)&&'未盤點'].filter(Boolean).join('、'), it.note])]);
+}
+function txCsv(list, name){
+  csv(name, [['日期','動作','櫃位','品名','規格','型號','數量','異動前','異動後','經手人','備註','登錄時間'],
+    ...list.map(t=>{ const it=item(t.itemId)||{}; return [t.date,TYPE[t.type],loc(it),it.name,it.spec,it.ref,t.type==='adjust'?t.delta:(t.type==='in'?t.qty:-t.qty),t.before,t.before+t.delta,t.person,t.note,new Date(t.ts).toLocaleString('zh-TW')]; })]);
+}
+function restore(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.items) || !Array.isArray(d.tx)) throw new Error('格式不對');
+      if (!confirm(`備份檔裡有 ${d.items.length} 個品項、${d.tx.length} 筆紀錄。\n` + (S ? '確定要用它取代目前的資料嗎？' : '確定要還原嗎？'))) return;
+      S = d; view='stock'; dirty(); save(); toast('已還原'); render();
+    } catch(e){ alert('這個檔案不是正確的備份檔：'+e.message); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- 共用 ---------- */
+function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show')); }
+
+/* ---------- 第一次使用：匯入 ---------- */
+let pending = null;
+function vSetup(){
+  return `<div class="panel" style="max-width:720px;margin:20px auto">
+    <h2 style="margin-top:4px">第一次使用</h2>
+    <p>這個網頁本身沒有任何品項資料。請匯入衛材總表，資料只會存在<b>這台電腦的這個瀏覽器</b>裡，不會上傳到任何地方。</p>
+    <div class="bar" style="margin-top:14px">
+      <button class="btn p" id="pickXlsx">匯入 Excel 總表（.xlsx）</button>
+      <button class="btn" id="doRestore">從備份檔還原（.json）</button>
+    </div>
+    <p class="muted">Excel 可以用「整理版」（建議），也可以用原本的總表。第一列要是標題（櫃位、序號、品牌、產品系列名稱、型號、目前庫備量…）。<br>
+    已經在別台電腦或舊版網頁記過帳的話，請用那邊的「下載備份檔」，再在這裡按「從備份檔還原」。</p>
+    <div id="setupMsg"></div>
+  </div>`;
+}
+async function unzip(buf){
+  const u = new Uint8Array(buf), dv = new DataView(buf), files = {};
+  let e = -1;
+  for (let i = u.length-22; i >= Math.max(0,u.length-65600); i--) if (dv.getUint32(i,true)===0x06054b50) { e=i; break; }
+  if (e<0) throw new Error('不是 Excel (.xlsx) 檔');
+  let p = dv.getUint32(e+16,true); const n = dv.getUint16(e+10,true), td = new TextDecoder();
+  for (let k=0;k<n;k++){
+    const method = dv.getUint16(p+10,true), csize = dv.getUint32(p+20,true), nl = dv.getUint16(p+28,true), xl = dv.getUint16(p+30,true), cl = dv.getUint16(p+32,true), off = dv.getUint32(p+42,true);
+    const name = td.decode(u.subarray(p+46,p+46+nl));
+    files[name] = {method, csize, off};
+    p += 46+nl+xl+cl;
+  }
+  const read = async name => {
+    const f = files[name]; if (!f) return null;
+    const start = f.off+30+dv.getUint16(f.off+26,true)+dv.getUint16(f.off+28,true);
+    const data = u.slice(start, start+f.csize);
+    if (f.method===0) return td.decode(data);
+    if (f.method!==8) throw new Error('不支援的壓縮格式');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+  return {files, read};
+}
+async function parseXlsx(file){
+  const z = await unzip(await file.arrayBuffer()), P = s => new DOMParser().parseFromString(s,'application/xml');
+  const tx = el => [...el.getElementsByTagName('t')].filter(t=>t.parentNode.nodeName!=='rPh').map(t=>t.textContent).join('');
+  const ssx = await z.read('xl/sharedStrings.xml'), ss = ssx ? [...P(ssx).getElementsByTagName('si')].map(tx) : [];
+  const wb = P(await z.read('xl/workbook.xml')), rels = P(await z.read('xl/_rels/workbook.xml.rels'));
+  const sheets = [...wb.getElementsByTagName('sheet')].map(s => ({name:s.getAttribute('name'), rid:s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')}));
+  const target = rid => { const r = [...rels.getElementsByTagName('Relationship')].find(x=>x.getAttribute('Id')===rid); let t = r.getAttribute('Target'); t = t.replace(/^\//,''); return t.startsWith('xl/')?t:'xl/'+t; };
+  const colIdx = ref => { let n=0; for (const ch of ref.replace(/\d+/g,'')) n = n*26 + ch.charCodeAt(0)-64; return n-1; };
+  const readSheet = async sh => {
+    const doc = P(await z.read(target(sh.rid))), rows = [];
+    for (const r of doc.getElementsByTagName('row')){
+      const row = [];
+      for (const c of r.getElementsByTagName('c')){
+        const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+        let val = t==='inlineStr' ? tx(c) : v ? v.textContent : '';
+        if (t==='s') val = ss[+val] ?? '';
+        else if ((!t || t==='n') && val!=='' && !isNaN(val)) val = +val;
+        row[colIdx(c.getAttribute('r'))] = typeof val==='string' ? val.trim() : val;
+      }
+      rows.push(row);
+    }
+    return rows;
+  };
+  // 找有「櫃位」標題的工作表，優先「整理後總表」
+  sheets.sort((a,b)=>(b.name==='整理後總表')-(a.name==='整理後總表'));
+  for (const sh of sheets){
+    const rows = await readSheet(sh); if (!rows.length) continue;
+    const h = rows[0].map(x=>String(x??''));
+    const col = (...names) => h.findIndex(x => names.some(nm => x.startsWith(nm)));
+    const c = {cab:col('櫃位'), seq:col('序號'), oseq:col('原序號'), brand:col('品牌'), name:col('產品系列名稱','品名'), spec:col('細分規格','規格'), ref:col('型號'), code:col('院內碼'),
+               qty:col('目前庫備量','目前庫存'), unit:col('單位'), qnote:col('庫存備註'), note:col('適用','備註')};
+    if (c.cab<0 || c.name<0) continue;
+    const g = (r,k) => c[k]>=0 ? (r[c[k]] ?? '') : '';
+    const items = [];
+    rows.slice(1).forEach((r,i) => {
+      if (!g(r,'cab') && !g(r,'name')) return;
+      let q = g(r,'qty'), qn = String(g(r,'qnote')), num = typeof q==='number' ? q : null, est = qn.startsWith('原文「約');
+      if (num===null && typeof q==='string' && q){ const m = q.match(/^約\s*(\d+)/); if (m){ num=+m[1]; est=true; } qn = qn || `原文「${q}」`; }
+      const seqv = g(r,'seq');
+      items.push({id:'I'+String(items.length+1).padStart(3,'0'), cab:String(g(r,'cab')).toUpperCase(), seq: seqv===''? '' : seqv, oseq: c.oseq>=0 ? String(g(r,'oseq')) : String(seqv),
+        brand:String(g(r,'brand')), name:String(g(r,'name')), spec:String(g(r,'spec')), ref:String(g(r,'ref')), code:String(g(r,'code')),
+        init: num===null ? 0 : Math.max(0,Math.round(num)), counted: num!==null && !est, unit: String(g(r,'unit')) || '支',
+        note:[qn, c.note!==c.qnote ? String(g(r,'note')) : ''].filter(Boolean).join('；'), safety:0, active:true});
+    });
+    if (items.length) return {sheet: sh.name, items};
+  }
+  throw new Error('找不到有「櫃位」和「產品系列名稱」標題的工作表');
+}
+async function importXlsx(file){
+  const msg = $('#setupMsg'); msg.innerHTML = '<p class="muted">讀取中…</p>';
+  try {
+    if (typeof DecompressionStream === 'undefined') throw new Error('這個瀏覽器太舊，請改用新版 Edge 或 Chrome');
+    const r = await parseXlsx(file); pending = r.items;
+    const unc = r.items.filter(x=>!x.counted).length, byCab = {};
+    r.items.forEach(x => byCab[x.cab] = (byCab[x.cab]||0)+1);
+    msg.innerHTML = `<div class="panel" style="background:#F4F9F4;margin-top:12px">
+      <p>從「${esc(file.name)}」的工作表「${esc(r.sheet)}」讀到 <b>${r.items.length}</b> 項：${Object.entries(byCab).map(([k,v])=>esc(k)+' 櫃 '+v+' 項').join('、')}。</p>
+      <p>其中 ${unc} 項沒有確切庫存，會標成「未盤點」，開始用之前請點一次數量，用「盤點」輸入。</p>
+      <p class="muted">例：${esc(r.items[0].cab)}-${esc(r.items[0].seq)}　${esc(r.items[0].name)}　庫存 ${r.items[0].init}</p>
+      <div class="bar" style="margin-top:10px"><button class="btn p" id="confirmImport">確定匯入</button><button class="btn" id="cancelImport">取消</button></div></div>`;
+  } catch(e){ pending = null; msg.innerHTML = `<p class="err">匯入失敗：${esc(e.message)}</p>`; }
+}
+const VIEWS = {stock:vStock, log:vLog, stats:vStats, items:vItems, backup:vBackup};
+function render(keepFocus){
+  const f = keepFocus && document.activeElement && document.activeElement.id, pos = f && document.activeElement.selectionStart;
+  $('#nav').style.display = S ? '' : 'none';
+  $('#main').innerHTML = S ? VIEWS[view]() : vSetup();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===view));
+  const sel = (id,v) => { const e=$(id); if (e) e.value = v; };
+  sel('#st', ui.st); sel('#logType', ui.logType);
+  if (f && $('#'+f)) { const e=$('#'+f); e.focus(); try{ e.setSelectionRange(pos,pos); }catch(_){} }
+  hint();
+}
+let deb;
+document.addEventListener('input', e => {
+  const id = e.target.id;
+  const map = {q:['q','limit',80], logQ:['logQ','logLimit',100], itemQ:['itemQ']};
+  if (map[id]) { ui[map[id][0]] = e.target.value; if (map[id][1]) ui[map[id][1]] = map[id][2]; clearTimeout(deb); deb = setTimeout(()=>render(true), 150); }
+  if (id==='txQty') preview();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id==='st'){ ui.st=t.value; ui.limit=80; render(); }
+  else if (t.id==='logType'){ ui.logType=t.value; render(); }
+  else if (t.id==='logFrom'){ ui.logFrom=t.value; render(); }
+  else if (t.id==='logTo'){ ui.logTo=t.value; render(); }
+  else if (t.id==='month'){ ui.month=t.value; render(); }
+  else if (t.dataset.safety){ const n = parseInt(t.value,10); item(t.dataset.safety).safety = n>0?n:0; save(); toast('安全量已更新'); }
+  else if (t.id==='fileIn' && t.files[0]){ restore(t.files[0]); t.value=''; }
+  else if (t.id==='xlsxIn' && t.files[0]){ importXlsx(t.files[0]); t.value=''; }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-st],.card,#backupHint'); if (!b) { if (e.target.classList.contains('modal')) closeModals(); return; }
+  const d = b.dataset;
+  if (b.closest('#nav')) { view = d.v; render(); window.scrollTo(0,0); return; }
+  if (b.id==='backupHint') { view='backup'; render(); return; }
+  if (d.st) { ui.st=d.st; ui.limit=80; view='stock'; render(); return; }
+  if (d.cab) { ui.cab=d.cab; ui.limit=80; render(); return; }
+  if (d.tx) return openTx(d.id, d.tx);
+  if (d.t && b.closest('#txType')) return setType(d.t);
+  if (d.d) { const i=$('#txQty'); i.value = Math.max(0,(parseInt(i.value,10)||0)+ +d.d); preview(); return; }
+  if ('close' in d) return closeModals();
+  if (d.undo) {
+    const t = S.tx.find(x=>x.id===d.undo), it = item(t.itemId);
+    if (!confirm(`撤銷這筆紀錄？\n${t.date}　${TYPE[t.type]}　${it?it.name:''}\n庫存會改回來（${t.delta>=0?'−':'+'}${Math.abs(t.delta)}）。`)) return;
+    const after = stocks()[t.itemId] - t.delta;
+    if (after<0 && !confirm(`撤銷後庫存會變成 ${after}（負數），代表後面的紀錄有問題。還是要撤銷嗎？`)) return;
+    S.tx = S.tx.filter(x=>x.id!==d.undo); dirty(); save(); toast('已撤銷'); render(); return;
+  }
+  if (d.edit) return openItem(d.edit);
+  if (d.toggle) { const it=item(d.toggle); it.active=!it.active; save(); toast(it.active?'已啟用':'已停用'); render(); return; }
+  switch (b.id) {
+    case 'txSave': return saveTx();
+    case 'itemSave': return saveItem();
+    case 'addItem': return openItem(null);
+    case 'moreStock': ui.limit+=80; return render();
+    case 'moreLog': ui.logLimit+=100; return render();
+    case 'doBackup': return backup();
+    case 'doRestore': return $('#fileIn').click();
+    case 'pickXlsx': return $('#xlsxIn').click();
+    case 'cancelImport': pending = null; $('#setupMsg').innerHTML=''; return;
+    case 'confirmImport':
+      if (!pending) return;
+      S = { version:1, created:new Date().toISOString(), lastBackup:null, person:'', items:pending, tx:[] };
+      pending = null; view='stock'; dirty(); save(); toast('匯入完成'); render(); return;
+    case 'stockCsv': case 'stockCsv2': return stockCsv();
+    case 'allTxCsv': return txCsv([...S.tx].sort((a,b)=>a.date.localeCompare(b.date)||a.ts.localeCompare(b.ts)), `出入庫紀錄_全部_${today()}.csv`);
+    case 'logCsv': return txCsv(logList().reverse(), `出入庫紀錄_${today()}.csv`);
+    case 'statCsv': {
+      const tx = S.tx.filter(t=>t.date.startsWith(ui.month)), by={};
+      for (const t of tx){ const o=by[t.itemId] ||= {in:0,out:0,adj:0}; if(t.type==='in')o.in+=t.qty; else if(t.type==='out')o.out+=t.qty; else o.adj+=t.delta; }
+      const st = stocks();
+      return csv(`月統計_${ui.month}.csv`, [['櫃位','品名','規格','型號','入庫','出庫','盤點調整','目前庫存','單位'],
+        ...Object.entries(by).map(([id,o])=>{const it=item(id)||{}; return [loc(it),it.name,it.spec,it.ref,o.in,o.out,o.adj,st[id],it.unit];})]);
+    }
+    case 'doReset':
+      if (!confirm('確定要清除全部出入庫紀錄和設定嗎？\n（會先自動下載一份備份）')) return;
+      backup(); localStorage.removeItem(KEY); S = null; dirty(); toast('已清除'); render(); return;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') closeModals();
+  if (e.key==='Enter' && $('#txModal').classList.contains('show') && e.target.tagName==='INPUT') { e.preventDefault(); saveTx(); }
+});
+window.addEventListener('storage', e => { if (e.key===KEY){ load(); dirty(); render(); } });
+window.addEventListener('beforeunload', e => { if ($('#txModal').classList.contains('show')) { e.preventDefault(); e.returnValue=''; } });
+
+load(); render();
+</script>
+</body>
+</html>
